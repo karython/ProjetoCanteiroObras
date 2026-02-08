@@ -1,0 +1,19 @@
+flask>=3.0.0
+opencv-python>=4.8.0
+numpy>=1.24.0
+ultralytics>=8.1.0
+scipy>=1.11.0
+
+# Dependencias base
+flask>=3.0.0
+opencv-python>=4.8.0
+numpy>=1.24.0
+scipy>=1.11.0
+
+# YOLO (sempre necessario para deteccao de pessoas)
+ultralytics>=8.1.0
+
+# Grounding DINO (necessario quando DETECTOR_TYPE = "gdino" no config.py)
+transformers>=4.40.0
+torch>=2.0.0
+torchvision>=0.15.0

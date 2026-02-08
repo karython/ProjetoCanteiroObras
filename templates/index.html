@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monitor de Revestimento - Painel de Controle</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0f1117;
+            --bg-secondary: #181b24;
+            --bg-card: #1e222d;
+            --bg-card-hover: #242936;
+            --border: #2a2f3d;
+            --border-subtle: #1f2433;
+            --text-primary: #e8eaf0;
+            --text-secondary: #8b91a3;
+            --text-muted: #5c6178;
+            --accent: #4a7dff;
+            --accent-dim: rgba(74, 125, 255, 0.12);
+            --green: #2ecc71;
+            --green-dim: rgba(46, 204, 113, 0.12);
+            --orange: #e67e22;
+            --orange-dim: rgba(230, 126, 34, 0.12);
+            --red: #e74c3c;
+            --red-dim: rgba(231, 76, 60, 0.12);
+            --cyan: #00bcd4;
+            --cyan-dim: rgba(0, 188, 212, 0.12);
+            --purple: #9b59b6;
+            --purple-dim: rgba(155, 89, 182, 0.12);
+            --font-body: 'DM Sans', -apple-system, sans-serif;
+            --font-mono: 'JetBrains Mono', 'Consolas', monospace;
+            --radius-sm: 6px;
+            --radius-md: 10px;
+            --radius-lg: 14px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: var(--font-body);
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+
+        /* ===== HEADER ===== */
+        .header {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            padding: 16px 28px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .header-title {
+            font-size: 1.15em;
+            font-weight: 700;
+            color: var(--text-primary);
+            letter-spacing: -0.02em;
+        }
+
+        .header-subtitle {
+            font-size: 0.8em;
+            color: var(--text-muted);
+            font-weight: 400;
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .btn {
+            font-family: var(--font-body);
+            padding: 8px 20px;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-size: 0.82em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+
+        .btn-start {
+            background: var(--green);
+            color: #fff;
+        }
+
+        .btn-start:hover {
+            background: #27ae60;
+        }
+
+        .btn-stop {
+            background: var(--red);
+            color: #fff;
+        }
+
+        .btn-stop:hover {
+            background: #c0392b;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px;
+            border-radius: var(--radius-sm);
+            font-size: 0.78em;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        .status-inactive .status-dot { background: var(--text-muted); }
+        .status-inactive { background: rgba(92, 97, 120, 0.15); color: var(--text-muted); }
+        .status-active .status-dot { background: var(--green); animation: pulse 2s infinite; }
+        .status-active { background: var(--green-dim); color: var(--green); }
+        .status-detecting .status-dot { background: var(--orange); animation: pulse 2s infinite; }
+        .status-detecting { background: var(--orange-dim); color: var(--orange); }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        /* ===== LAYOUT ===== */
+        .layout {
+            display: grid;
+            grid-template-columns: 1fr 420px;
+            gap: 0;
+            height: calc(100vh - 60px);
+        }
+
+        .video-panel {
+            padding: 20px;
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            overflow-y: auto;
+        }
+
+        .metrics-panel {
+            overflow-y: auto;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        /* ===== VIDEO ===== */
+        .video-wrapper {
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            border: 1px solid var(--border);
+            background: #000;
+            flex-shrink: 0;
+        }
+
+        .video-wrapper img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .legend-bar {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.78em;
+            color: var(--text-secondary);
+        }
+
+        .legend-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 2px;
+        }
+
+        /* ===== CARDS ===== */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 16px;
+        }
+
+        .card-header {
+            font-size: 0.72em;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            margin-bottom: 10px;
+        }
+
+        .card-value {
+            font-family: var(--font-mono);
+            font-size: 1.8em;
+            font-weight: 600;
+            color: var(--text-primary);
+            line-height: 1.1;
+        }
+
+        .card-value .unit {
+            font-size: 0.45em;
+            color: var(--text-muted);
+            font-weight: 400;
+            margin-left: 4px;
+        }
+
+        .card-value .secondary {
+            font-size: 0.5em;
+            color: var(--text-secondary);
+        }
+
+        /* Progress bar */
+        .progress-track {
+            width: 100%;
+            height: 6px;
+            background: var(--border);
+            border-radius: 3px;
+            margin-top: 10px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--accent);
+            border-radius: 3px;
+            transition: width 0.5s ease;
+        }
+
+        .progress-label {
+            font-family: var(--font-mono);
+            font-size: 0.72em;
+            color: var(--text-secondary);
+            margin-top: 6px;
+            text-align: right;
+        }
+
+        /* Grid inside cards */
+        .card-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .card-grid-item {
+            background: var(--bg-secondary);
+            border-radius: var(--radius-sm);
+            padding: 10px;
+        }
+
+        .card-grid-label {
+            font-size: 0.68em;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            margin-bottom: 4px;
+        }
+
+        .card-grid-value {
+            font-family: var(--font-mono);
+            font-size: 1.1em;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        /* Velocity badge */
+        .velocity-tag {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: var(--radius-sm);
+            font-size: 0.72em;
+            font-weight: 600;
+            margin-top: 8px;
+        }
+
+        .velocity-above {
+            background: var(--green-dim);
+            color: var(--green);
+        }
+
+        .velocity-below {
+            background: var(--red-dim);
+            color: var(--red);
+        }
+
+        .velocity-waiting {
+            background: rgba(92, 97, 120, 0.15);
+            color: var(--text-muted);
+        }
+
+        /* Row table */
+        .row-table {
+            width: 100%;
+            margin-top: 8px;
+        }
+
+        .row-table th,
+        .row-table td {
+            text-align: left;
+            padding: 5px 8px;
+            font-size: 0.75em;
+        }
+
+        .row-table th {
+            color: var(--text-muted);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .row-table td {
+            color: var(--text-secondary);
+            font-family: var(--font-mono);
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .row-complete-tag {
+            background: var(--green-dim);
+            color: var(--green);
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+
+        .row-partial-tag {
+            background: rgba(92, 97, 120, 0.15);
+            color: var(--text-muted);
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 0.85em;
+        }
+
+        /* Workers table */
+        .worker-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .worker-id {
+            font-family: var(--font-mono);
+            font-weight: 600;
+            font-size: 0.85em;
+        }
+
+        .worker-stats {
+            font-family: var(--font-mono);
+            font-size: 0.78em;
+            color: var(--text-secondary);
+        }
+
+        /* Section dividers in metrics panel */
+        .section-divider {
+            font-size: 0.68em;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            padding: 8px 0 2px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        /* Bottom row table area */
+        .rows-section {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 16px;
+        }
+
+        .empty-state {
+            color: var(--text-muted);
+            font-size: 0.82em;
+            font-style: italic;
+            padding: 12px 0;
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 1100px) {
+            .layout {
+                grid-template-columns: 1fr;
+                height: auto;
+            }
+            .video-panel {
+                border-right: none;
+                border-bottom: 1px solid var(--border);
+            }
+        }
+    </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+    <div class="header-left">
+        <div>
+            <div class="header-title">Monitor de Revestimento</div>
+            <div class="header-subtitle">Sistema de controle de produtividade - Construcao civil</div>
+        </div>
+    </div>
+    <div class="header-controls">
+        <div id="system-status" class="status-indicator status-inactive">
+            <span class="status-dot"></span>
+            <span id="status-text">Inativo</span>
+        </div>
+        <button class="btn btn-start" onclick="startProcessing()">Iniciar</button>
+        <button class="btn btn-stop" onclick="stopProcessing()">Parar</button>
+    </div>
+</div>
+
+<!-- LAYOUT -->
+<div class="layout">
+
+    <!-- VIDEO PANEL -->
+    <div class="video-panel">
+        <div class="video-wrapper">
+            <img src="/video_feed" alt="Feed de video">
+        </div>
+        <div class="legend-bar">
+            <div class="legend-item">
+                <div class="legend-dot" style="background:#2ecc71;"></div>
+                <span>Recem-colocado</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-dot" style="background:#c0392b;"></div>
+                <span>Confirmado (pre-existente)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-dot" style="background:#e67e22;"></div>
+                <span>Candidato</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-dot" style="background:#2980b9;"></div>
+                <span>Trabalhador</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-dot" style="background:#bbb;"></div>
+                <span>Limite da parede</span>
+            </div>
+        </div>
+
+        <!-- TABELA DE FILEIRAS (embaixo do video) -->
+        <div class="rows-section">
+            <div class="card-header">Detalhamento por Fileira</div>
+            <div id="rows-table-container">
+                <div class="empty-state">Aguardando deteccao de fileiras...</div>
+            </div>
+        </div>
+
+        <!-- TABELA DE TRABALHADORES -->
+        <div class="rows-section">
+            <div class="card-header">Producao por Trabalhador</div>
+            <div id="workers-container">
+                <div class="empty-state">Aguardando deteccao de trabalhadores...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- METRICS PANEL -->
+    <div class="metrics-panel">
+
+        <!-- PROGRESSO -->
+        <div class="section-divider">Progresso</div>
+
+        <div class="card">
+            <div class="card-header">Azulejos Confirmados</div>
+            <div class="card-value">
+                <span id="total-confirmed">0</span>
+                <span class="unit">/ <span id="total-estimated">0</span></span>
+            </div>
+            <div class="card-grid" style="margin-top:8px;">
+                <div class="card-grid-item">
+                    <div class="card-grid-label">Recem-colocados</div>
+                    <div class="card-grid-value" id="total-newly-placed">0</div>
+                </div>
+                <div class="card-grid-item">
+                    <div class="card-grid-label">Pre-existentes</div>
+                    <div class="card-grid-value" id="total-pre-existing">0</div>
+                </div>
+            </div>
+            <div class="progress-track">
+                <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+            </div>
+            <div class="progress-label"><span id="progress-pct">0</span>%</div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">Area Revestida</div>
+            <div class="card-value">
+                <span id="area-total">0.00</span>
+                <span class="unit">m2</span>
+            </div>
+            <div class="card-grid" style="margin-top:8px;">
+                <div class="card-grid-item">
+                    <div class="card-grid-label">Recem-colocada</div>
+                    <div class="card-grid-value"><span id="area-newly-placed">0.00</span> m2</div>
+                </div>
+                <div class="card-grid-item">
+                    <div class="card-grid-label">Restante</div>
+                    <div class="card-grid-value"><span id="remaining-tiles">0</span> az</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- FILEIRAS -->
+        <div class="section-divider">Fileiras</div>
+
+        <div class="card">
+            <div class="card-header">Analise de Fileiras</div>
+            <div class="card-grid">
+                <div class="card-grid-item">
+                    <div class="card-grid-label">Detectadas</div>
+                    <div class="card-grid-value" id="total-rows">0</div>
+                </div>
+                <div class="card-grid-item">
+                    <div class="card-grid-label">Completas</div>
+                    <div class="card-grid-value" id="complete-rows">0</div>
+                </div>
+                <div class="card-grid-item">
+                    <div class="card-grid-label">Padrao (moda)</div>
+                    <div class="card-grid-value"><span id="expected-per-row">--</span> az/fileira</div>
+                </div>
+                <div class="card-grid-item">
+                    <div class="card-grid-label">Duracao media</div>
+                    <div class="card-grid-value" id="avg-row-duration">--</div>
+                </div>
+                <div class="card-grid-item">
+                    <div class="card-grid-label">Fileiras/hora</div>
+                    <div class="card-grid-value" id="rows-last-hour">0</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- VELOCIDADE -->
+        <div class="section-divider">Velocidade e Produtividade</div>
+
+        <div class="card">
+            <div class="card-header">Velocidade Atual (5 min)</div>
+            <div class="card-value">
+                <span id="current-per-hour">0.0</span>
+                <span class="unit">azulejos/h</span>
+            </div>
+            <div id="velocity-tag" class="velocity-tag velocity-waiting">Inicializando</div>
+            <div class="card-grid" style="margin-top:10px;">
+                <div class="card-grid-item">
+                    <div class="card-grid-label">Ultima hora</div>
+                    <div class="card-grid-value"><span id="tiles-last-hour">0</span> az</div>
+                </div>
+                <div class="card-grid-item">
+                    <div class="card-grid-label">Meta</div>
+                    <div class="card-grid-value"><span id="target-per-hour">0</span> az/h</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">Media Historica</div>
+            <div class="card-value">
+                <span id="avg-per-hour">0.0</span>
+                <span class="unit">azulejos/h</span>
+            </div>
+        </div>
+
+        <!-- TEMPO -->
+        <div class="section-divider">Tempo</div>
+
+        <div class="card">
+            <div class="card-header">Tempo Decorrido</div>
+            <div class="card-value" style="font-size:1.5em;" id="elapsed-time">00h 00m 00s</div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">Previsao de Termino</div>
+            <div class="card-value" style="font-size:1.3em;" id="estimated-completion">Aguardando dados...</div>
+            <div class="card-grid" style="margin-top:8px;">
+                <div class="card-grid-item">
+                    <div class="card-grid-label">Est. total fileiras</div>
+                    <div class="card-grid-value" id="est-total-row-time">--</div>
+                </div>
+                <div class="card-grid-item">
+                    <div class="card-grid-label">Restantes</div>
+                    <div class="card-grid-value"><span id="remaining-tiles-2">0</span> az</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SISTEMA -->
+        <div class="section-divider">Sistema</div>
+
+        <div class="card">
+            <div class="card-header">Diagnostico</div>
+            <div class="card-grid">
+                <div class="card-grid-item">
+                    <div class="card-grid-label">Frames</div>
+                    <div class="card-grid-value" id="frame-count">0</div>
+                </div>
+                <div class="card-grid-item">
+                    <div class="card-grid-label">Candidatos</div>
+                    <div class="card-grid-value" id="total-candidates">0</div>
+                </div>
+                <div class="card-grid-item">
+                    <div class="card-grid-label">Det./frame</div>
+                    <div class="card-grid-value" id="detections-frame">0</div>
+                </div>
+                <div class="card-grid-item">
+                    <div class="card-grid-label">Confianca YOLO</div>
+                    <div class="card-grid-value" id="yolo-conf">--</div>
+                </div>
+                <div class="card-grid-item">
+                    <div class="card-grid-label">Conv. candidatos</div>
+                    <div class="card-grid-value"><span id="conv-rate">0</span>%</div>
+                </div>
+                <div class="card-grid-item">
+                    <div class="card-grid-label">Trabalhadores</div>
+                    <div class="card-grid-value" id="active-workers">0</div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    function startProcessing() {
+        fetch('/start_processing', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({video_source: 'cenagravada.mp4'})
+        })
+        .then(r => r.json())
+        .then(d => console.log('Sistema iniciado:', d))
+        .catch(e => console.error('Erro:', e));
+    }
+
+    function stopProcessing() {
+        fetch('/stop_processing', {method: 'POST'})
+        .then(r => r.json())
+        .then(d => console.log('Sistema parado:', d));
+    }
+
+    function formatDuration(seconds) {
+        if (!seconds || seconds <= 0) return '--';
+        const m = Math.floor(seconds / 60);
+        const s = Math.floor(seconds % 60);
+        if (m > 0) return m + 'min ' + s + 's';
+        return s + 's';
+    }
+
+    function updateMetrics() {
+        fetch('/get_metrics')
+        .then(r => r.json())
+        .then(d => {
+            if (!d || Object.keys(d).length === 0) return;
+
+            // Progresso
+            document.getElementById('total-confirmed').textContent = d.total_confirmed || 0;
+            document.getElementById('total-estimated').textContent = d.total_estimated || 0;
+            document.getElementById('total-newly-placed').textContent = d.total_newly_placed || 0;
+            document.getElementById('total-pre-existing').textContent = d.total_pre_existing || 0;
+            document.getElementById('progress-fill').style.width = (d.progress_pct || 0) + '%';
+            document.getElementById('progress-pct').textContent = d.progress_pct || 0;
+
+            // Area
+            document.getElementById('area-total').textContent = (d.area_total_m2 || 0).toFixed(2);
+            document.getElementById('area-newly-placed').textContent = (d.area_newly_placed_m2 || 0).toFixed(2);
+            document.getElementById('remaining-tiles').textContent = d.remaining_tiles || 0;
+            document.getElementById('remaining-tiles-2').textContent = d.remaining_tiles || 0;
+
+            // Fileiras
+            document.getElementById('total-rows').textContent = d.total_rows || 0;
+            document.getElementById('complete-rows').textContent = d.complete_rows || 0;
+            document.getElementById('avg-row-duration').textContent = d.avg_row_duration_str || '--';
+            document.getElementById('rows-last-hour').textContent = d.rows_last_hour || 0;
+            document.getElementById('expected-per-row').textContent =
+                (d.expected_tiles_per_row || 0) > 0 ? d.expected_tiles_per_row : '--';
+
+            // Velocidade
+            const currentSpeed = d.current_per_hour || 0;
+            const target = d.target_per_hour || 20;
+            document.getElementById('current-per-hour').textContent = currentSpeed.toFixed(1);
+            document.getElementById('avg-per-hour').textContent = (d.avg_per_hour || 0).toFixed(1);
+            document.getElementById('tiles-last-hour').textContent = d.tiles_last_hour || 0;
+            document.getElementById('target-per-hour').textContent = target;
+
+            const velTag = document.getElementById('velocity-tag');
+            if (currentSpeed === 0) {
+                velTag.textContent = 'Inicializando';
+                velTag.className = 'velocity-tag velocity-waiting';
+            } else if (currentSpeed >= target) {
+                const pct = Math.round((currentSpeed / target) * 100);
+                velTag.textContent = 'Acima da meta (' + pct + '%)';
+                velTag.className = 'velocity-tag velocity-above';
+            } else {
+                const pct = Math.round((currentSpeed / target) * 100);
+                velTag.textContent = 'Abaixo da meta (' + pct + '%)';
+                velTag.className = 'velocity-tag velocity-below';
+            }
+
+            // Tempo
+            document.getElementById('elapsed-time').textContent = d.elapsed_time || '00h 00m 00s';
+            document.getElementById('estimated-completion').textContent = d.estimated_completion || 'Aguardando dados...';
+            document.getElementById('est-total-row-time').textContent =
+                d.estimated_total_row_time > 0 ? formatDuration(d.estimated_total_row_time) : '--';
+
+            // Sistema
+            document.getElementById('frame-count').textContent = d.frame_count || 0;
+            document.getElementById('total-candidates').textContent = d.total_candidates || 0;
+            document.getElementById('detections-frame').textContent = d.detections_this_frame || 0;
+            document.getElementById('yolo-conf').textContent =
+                d.yolo_confidence ? Math.round(d.yolo_confidence * 100) + '%' : '--';
+            document.getElementById('conv-rate').textContent = d.candidate_conversion_rate || 0;
+            document.getElementById('active-workers').textContent = d.active_workers || 0;
+
+            // Status
+            const statusEl = document.getElementById('system-status');
+            const statusText = document.getElementById('status-text');
+            if ((d.total_confirmed || 0) > 0) {
+                statusEl.className = 'status-indicator status-active';
+                statusText.textContent = 'Ativo';
+            } else if ((d.total_candidates || 0) > 0) {
+                statusEl.className = 'status-indicator status-detecting';
+                statusText.textContent = 'Detectando';
+            } else {
+                statusEl.className = 'status-indicator status-inactive';
+                statusText.textContent = 'Inativo';
+            }
+
+            // Tabela de fileiras
+            renderRowsTable(d.rows_summary || []);
+
+            // Tabela de trabalhadores
+            renderWorkersTable(d.workers_summary || []);
+        })
+        .catch(e => console.error('Erro ao atualizar metricas:', e));
+    }
+
+    function renderRowsTable(rows) {
+        const container = document.getElementById('rows-table-container');
+        if (!rows || rows.length === 0) {
+            container.innerHTML = '<div class="empty-state">Aguardando deteccao de fileiras...</div>';
+            return;
+        }
+
+        let html = '<table class="row-table">';
+        html += '<thead><tr>';
+        html += '<th>Fileira</th><th>Azulejos</th><th>Progresso</th><th>Duracao</th><th>Vel.</th><th>Status</th>';
+        html += '</tr></thead><tbody>';
+
+        rows.forEach(r => {
+            const expected = r.expected_count || 0;
+            const countLabel = expected > 0
+                ? r.tile_count + ' / ' + expected
+                : r.tile_count + '';
+            const pct = r.completion_pct || 0;
+            const pctBar = expected > 0
+                ? '<div class="progress-track" style="height:4px;margin:0;display:inline-block;width:60px;vertical-align:middle;">'
+                  + '<div class="progress-fill" style="width:' + Math.min(pct, 100) + '%;background:'
+                  + (pct >= 100 ? 'var(--green)' : 'var(--accent)') + ';"></div></div>'
+                  + ' <span style="font-size:0.85em;color:var(--text-muted);">' + pct + '%</span>'
+                : '<span style="color:var(--text-muted);">--</span>';
+            const status = r.is_complete
+                ? '<span class="row-complete-tag">Completa</span>'
+                : '<span class="row-partial-tag">Parcial</span>';
+            html += '<tr>';
+            html += '<td>F' + (r.row_id + 1) + '</td>';
+            html += '<td>' + countLabel + '</td>';
+            html += '<td>' + pctBar + '</td>';
+            html += '<td>' + formatDuration(r.duration_seconds) + '</td>';
+            html += '<td>' + r.tiles_per_minute.toFixed(1) + '/min</td>';
+            html += '<td>' + status + '</td>';
+            html += '</tr>';
+        });
+
+        html += '</tbody></table>';
+        container.innerHTML = html;
+    }
+
+    function renderWorkersTable(workers) {
+        const container = document.getElementById('workers-container');
+        if (!workers || workers.length === 0) {
+            container.innerHTML = '<div class="empty-state">Aguardando deteccao de trabalhadores...</div>';
+            return;
+        }
+
+        let html = '';
+        workers.forEach(w => {
+            const activeTag = w.is_active
+                ? '<span style="color:var(--green);">Ativo</span>'
+                : '<span style="color:var(--text-muted);">Inativo</span>';
+            html += '<div class="worker-row">';
+            html += '<div class="worker-id">' + w.worker_id + ' ' + activeTag + '</div>';
+            html += '<div class="worker-stats">' + w.tiles_attributed + ' az | ' +
+                     w.tiles_per_hour.toFixed(1) + ' az/h | ' +
+                     w.rows_participated + ' fileiras</div>';
+            html += '</div>';
+        });
+
+        container.innerHTML = html;
+    }
+
+    setInterval(updateMetrics, 600);
+    updateMetrics();
+</script>
+
+</body>
+</html>
